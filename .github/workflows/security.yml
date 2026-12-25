@@ -40,15 +40,16 @@ jobs:
           persist-credentials: false
 
       # The scan runs as the runner's own user, so that git accepts the checkout.
+      # gitleaks v8.30.1
       - name: Scan the whole history for secrets
         shell: bash
         run: |
           docker run --rm --user "$(id -u):$(id -g)" \
             -e HOME=/tmp \
             -e GIT_CONFIG_COUNT=1 -e GIT_CONFIG_KEY_0=safe.directory -e GIT_CONFIG_VALUE_0=/repo \
-            -v "$GITHUB_WORKSPACE:/repo" -v "$RUNNER_TEMP:/out" \
-            ghcr.io/gitleaks/gitleaks@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f # v8.30.1 \
-            detect --source /repo --redact --report-format sarif --report-path /out/gitleaks.sarif \
+            -v "$GITHUB_WORKSPACE:/repo" \
+            ghcr.io/gitleaks/gitleaks@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f \
+            detect --source /repo --redact --report-format sarif --report-path /repo/gitleaks.sarif \
             | tee "$RUNNER_TEMP/gitleaks.log"
 
           # A scan that saw no commit found nothing only because it looked at nothing.
@@ -58,10 +59,10 @@ jobs:
           fi
 
       - name: Upload the findings to code scanning
-        if: ${{ always() && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.fork == false) }}
+        if: ${{ always() && hashFiles('gitleaks.sarif') != '' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.fork == false) }}
         uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:
-          sarif_file: ${{ runner.temp }}/gitleaks.sarif
+          sarif_file: gitleaks.sarif
           category: gitleaks
 
   misconfig:
