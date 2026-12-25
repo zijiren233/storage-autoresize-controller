@@ -1,0 +1,31 @@
+# Weekly, grouped version updates. One pull request per ecosystem keeps the
+# update traffic low, releases younger than seven days are left to settle, and
+# major versions are left to a deliberate upgrade.
+
+version: 2
+updates:
+  # The workflows run third-party actions.
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      github-actions:
+        patterns: ["*"]
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+  - package-ecosystem: gomod
+    directory: "/"
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      gomod:
+        patterns: ["*"]
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
